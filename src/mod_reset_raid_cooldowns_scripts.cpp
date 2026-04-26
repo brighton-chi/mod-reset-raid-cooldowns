@@ -42,13 +42,14 @@ public:
         {
             if (!sResetRaidCooldowns->isEnabledForHeroics)
                 return;
+
             sResetRaidCooldowns->DoResetRaidCooldowns(map);
             LOG_INFO("module", "mod-reset-raid-cooldowns::OnAfterUpdateEncounterState: Heroic Dungeon Reset {} ({}): creditEntry {}", map->GetMapName(), mapId, creditEntry);
         }
         else if (map->IsRaid())
         {
-            LOG_INFO("module", "mod-reset-raid-cooldowns::OnAfterUpdateEncounterState: Raid Reset {} ({}): creditEntry {}", map->GetMapName(), mapId, creditEntry);
             sResetRaidCooldowns->DoResetRaidCooldowns(map);
+            LOG_INFO("module", "mod-reset-raid-cooldowns::OnAfterUpdateEncounterState: Raid Reset {} ({}): creditEntry {}", map->GetMapName(), mapId, creditEntry);
         }
     }
 
@@ -81,7 +82,7 @@ public:
         }
 
         sResetRaidCooldowns->DoResetRaidCooldowns(instanceMap);
-        LOG_INFO("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: Raid Reset {} ({}-{}) pair: {}-{}", instanceMap->GetMapName(), mapId, std::to_string(instanceId), std::to_string(instanceId), bossId);
+        LOG_DEBUG("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: Raid Reset {} ({}-{}) pair: {}-{}", instanceMap->GetMapName(), mapId, std::to_string(instanceId), std::to_string(instanceId), bossId);
     }
 };
 

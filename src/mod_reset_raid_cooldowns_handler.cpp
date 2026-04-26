@@ -29,11 +29,11 @@ bool ResetRaidCooldowns::HasEnoughTimePassed(uint32 instanceId, uint32 bossId) c
 {
     bool hasRequiredTimePassed = false;
     LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: Time check");
-    if (uint32 combatStartedTime = sResetRaidCooldowns->GetCombatStartedTime(instanceId, bossId))
+    if (uint32 combatStartedTime = GetCombatStartedTime(instanceId, bossId))
     {
-        LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: Combat Time Diff required {}", sResetRaidCooldowns->combatTimeRequiredInSeconds * IN_MILLISECONDS);
+        LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: Combat Time Diff required {}", combatTimeRequiredInSeconds * IN_MILLISECONDS);
         LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: Combat Diff {}", GetMSTimeDiffToNow(combatStartedTime));
-        hasRequiredTimePassed = (GetMSTimeDiffToNow(combatStartedTime) >= (sResetRaidCooldowns->combatTimeRequiredInSeconds * IN_MILLISECONDS));
+        hasRequiredTimePassed = (GetMSTimeDiffToNow(combatStartedTime) >= (combatTimeRequiredInSeconds * IN_MILLISECONDS));
     }
     return hasRequiredTimePassed;
 }
@@ -49,6 +49,7 @@ uint32 ResetRaidCooldowns::GetCombatStartedTime(ObjectGuid guid) const
     auto it = creatureGUIDCombatStartedTimeMap.find(guid);
     if (it != creatureGUIDCombatStartedTimeMap.end())
         return it->second;
+
     return 0;
 }
 
@@ -56,11 +57,11 @@ bool ResetRaidCooldowns::HasEnoughTimePassed(ObjectGuid guid) const
 {
     bool hasRequiredTimePassed = false;
     LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: Time check");
-    if (uint32 combatStartedTime = sResetRaidCooldowns->GetCombatStartedTime(guid))
+    if (uint32 combatStartedTime = GetCombatStartedTime(guid))
     {
-        LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: GUID Combat Time Diff required {}", sResetRaidCooldowns->combatTimeRequiredInSeconds * IN_MILLISECONDS);
+        LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: GUID Combat Time Diff required {}", combatTimeRequiredInSeconds * IN_MILLISECONDS);
         LOG_DEBUG("module", "mod-reset-raid-cooldowns::HasEnoughTimePassed: GUID: Combat Diff {}", GetMSTimeDiffToNow(combatStartedTime));
-        hasRequiredTimePassed = (GetMSTimeDiffToNow(combatStartedTime) >= (sResetRaidCooldowns->combatTimeRequiredInSeconds * IN_MILLISECONDS));
+        hasRequiredTimePassed = (GetMSTimeDiffToNow(combatStartedTime) >= (combatTimeRequiredInSeconds * IN_MILLISECONDS));
     }
     return hasRequiredTimePassed;
 }
@@ -75,7 +76,7 @@ void ResetRaidCooldowns::LoadSpellsSettings(std::string const& spellsSettingsStr
     {
         uint32 spellId = atoi(delimitedValue.c_str());
         LOG_INFO("module", "mod-reset-raid-cooldowns::LoadSpellsSettings:SpellId {}", spellId);
-        sResetRaidCooldowns->spells.push_back(spellId);
+        spells.push_back(spellId);
     }
 }
 
@@ -89,35 +90,39 @@ void ResetRaidCooldowns::LoadCategoriesSettings(std::string const& categoriesSet
     {
         uint32 categoryId = atoi(delimitedValue.c_str());
         LOG_INFO("module", "mod-reset-raid-cooldowns::LoadCategoriesSettings:CategoryId {}", categoryId);
-        sResetRaidCooldowns->categories.push_back(categoryId);
+        categories.push_back(categoryId);
     }
 }
 
 void ResetRaidCooldowns::DoResetRaidCooldowns(Map* map)
 {
-    map->DoForAllPlayers([&](Player* player)
+    map->DoForAllPlayers([this](Player* player)
     {
         LOG_DEBUG("module", "mod-reset-raid-cooldowns::DoForAllPlayers: {}", player->GetName());
-        if (sResetRaidCooldowns->doResetArenaSpells)
+        if (this->doResetArenaSpells)
         {
             // Remove cooldowns on spells that have less than 10 minutes of cooldown from the Player
             LOG_DEBUG("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: arena cooldowns");
             player->RemoveArenaSpellCooldowns(false); // no reset pet cooldowns
         }
-        for (auto const& spellId : sResetRaidCooldowns->spells)
+
+        for (auto const& spellId : this->spells)
         {
             LOG_DEBUG("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: spell {}", spellId);
             player->RemoveSpellCooldown(spellId, true);
         }
-        for (auto const& categoryId : sResetRaidCooldowns->categories)
+
+        for (auto const& categoryId : this->categories)
         {
             LOG_DEBUG("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: category {}", categoryId);
             player->RemoveSpellCooldown(categoryId, true);
         }
+
         // Remove Exhaustion and Sated from player
         player->RemoveAura(SPELL_EXHAUSTION);
         player->RemoveAura(SPELL_SATED);
-        if (sResetRaidCooldowns->doResetPetCooldowns)
+
+        if (this->doResetPetCooldowns)
         {
             if (Pet* pet = player->GetPet())
             {

@@ -36,21 +36,21 @@ public:
     void LoadSpellsSettings(std::string const& spellsSettingsString);
     void LoadCategoriesSettings(std::string const& categoriesSettingsString);
 
-    bool IsMapEnabled(uint32 mapId) const;
-    bool IsMapBossEnabled(uint32 mapId, uint32 bossId) const;
+    [[nodiscard]] bool IsMapEnabled(uint32 mapId) const;
+    [[nodiscard]] bool IsMapBossEnabled(uint32 mapId, uint32 bossId) const;
 
     // combat timer for instanceId-bossId pair
     std::map<InstanceIdBossIdKey, uint32> instanceIdBossIdCombatStartedTimeMap;
     void SetCombatStarted(uint32 instanceId, uint32 bossId);
-    bool HasEnoughTimePassed(uint32 instanceId, uint32 bossId) const;
-    uint32 GetCombatStartedTime(uint32 instanceId, uint32 bossId) const;
+    [[nodiscard]] bool HasEnoughTimePassed(uint32 instanceId, uint32 bossId) const;
+    [[nodiscard]] uint32 GetCombatStartedTime(uint32 instanceId, uint32 bossId) const;
 
     // combat timer for guid
     // NOTE: this can be stored in creature->CustomData instead
     std::map<ObjectGuid, uint32> creatureGUIDCombatStartedTimeMap;
     void SetCombatStarted(ObjectGuid guid);
-    bool HasEnoughTimePassed(ObjectGuid guid) const;
-    uint32 GetCombatStartedTime(ObjectGuid guid) const;
+    [[nodiscard]] bool HasEnoughTimePassed(ObjectGuid guid) const;
+    [[nodiscard]] uint32 GetCombatStartedTime(ObjectGuid guid) const;
 
     void DoResetRaidCooldowns(Map* map);
 };
