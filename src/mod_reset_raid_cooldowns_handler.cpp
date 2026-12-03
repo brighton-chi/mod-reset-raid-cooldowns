@@ -3,6 +3,7 @@
  */
 #include "Pet.h"
 #include "Player.h"
+#include "SpellHistory.h"
 #include "reset_raid_cooldowns.h"
 
 ResetRaidCooldowns* ResetRaidCooldowns::instance()
@@ -109,13 +110,17 @@ void ResetRaidCooldowns::DoResetRaidCooldowns(Map* map)
         for (auto const& spellId : this->spells)
         {
             LOG_DEBUG("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: spell {}", spellId);
-            player->RemoveSpellCooldown(spellId, true);
+            player->GetSpellHistory()->ResetCooldown(spellId, true);
         }
 
         for (auto const& categoryId : this->categories)
         {
             LOG_DEBUG("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: category {}", categoryId);
-            player->RemoveSpellCooldown(categoryId, true);
+            player->GetSpellHistory()->ResetCooldowns(
+                [categoryId](SpellHistory::CooldownStorageType::iterator itr) -> bool
+            {
+                return itr->second.CategoryId == categoryId;
+            }, true);
         }
 
         // Remove Exhaustion and Sated from player
@@ -128,12 +133,10 @@ void ResetRaidCooldowns::DoResetRaidCooldowns(Map* map)
             {
                 LOG_DEBUG("module", "mod-reset-raid-cooldowns::DoForAllPlayers::Pet: {}", pet->GetName());
                 // Remove pet cooldowns
-                for (auto const& spell : pet->m_CreatureSpellCooldowns)
-                    player->SendClearCooldown(spell.first, pet);
-                pet->m_CreatureSpellCooldowns.clear();
+                pet->GetSpellHistory()->ResetAllCooldowns();
                 // Remove Exhaustion and Sated from pet
-                player->RemoveAura(SPELL_EXHAUSTION);
-                player->RemoveAura(SPELL_SATED);
+                pet->RemoveAura(SPELL_EXHAUSTION);
+                pet->RemoveAura(SPELL_SATED);
             }
         }
     });
