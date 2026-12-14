@@ -1076,6 +1076,30 @@ namespace ModResetRaidCooldowns
         // 888, // The Ruby Sanctum (724) Halion
     };
 
+    /**
+     * @brief BOSS_STATE_CREDITS
+     *
+     * Encounters whose kill credit can fire before the encounter is over
+     *
+     * The following functions use this:
+     * - void OnAfterUpdateEncounterState() override: ignores creditEntry
+     * - void OnBeforeSetBossState() override: resets when bossId is DONE
+     *
+     **/
+    struct BossStateCredit
+    {
+        uint32 mapId;
+        uint32 bossId;
+        uint32 creditEntry;
+    };
+
+    constexpr BossStateCredit BOSS_STATE_CREDITS[] =
+    {
+        // The Sunwell (580) Eredar Twins: credit is on Lady Sacrolash, who
+        // can die before Grand Warlock Alythess
+        { 580, 3, 25165 },
+    };
+
     inline bool IsEnabledForCreatureEntry(uint32 entry)
     {
         return std::binary_search(std::begin(ALLOW_ENTRIES), std::end(ALLOW_ENTRIES), entry);
@@ -1084,6 +1108,22 @@ namespace ModResetRaidCooldowns
     inline bool IsDeniedForCreditEntry(uint32 entry)
     {
         return std::find(std::begin(DENY_CREDIT_ENTRIES), std::end(DENY_CREDIT_ENTRIES), entry) != std::end(DENY_CREDIT_ENTRIES);
+    }
+
+    inline bool IsBossStateCredit(uint32 mapId, uint32 creditEntry)
+    {
+        return std::any_of(std::begin(BOSS_STATE_CREDITS), std::end(BOSS_STATE_CREDITS), [&](BossStateCredit const& credit)
+        {
+            return credit.mapId == mapId && credit.creditEntry == creditEntry;
+        });
+    }
+
+    inline bool IsBossStateCreditBoss(uint32 mapId, uint32 bossId)
+    {
+        return std::any_of(std::begin(BOSS_STATE_CREDITS), std::end(BOSS_STATE_CREDITS), [&](BossStateCredit const& credit)
+        {
+            return credit.mapId == mapId && credit.bossId == bossId;
+        });
     }
 }
 

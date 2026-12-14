@@ -38,6 +38,10 @@ public:
         if (ModResetRaidCooldowns::IsDeniedForCreditEntry(creditEntry))
             return;
 
+        // Reset by OnBeforeSetBossState once the whole encounter is DONE
+        if (ModResetRaidCooldowns::IsBossStateCredit(mapId, creditEntry))
+            return;
+
         if (map->IsHeroic() && map->IsNonRaidDungeon())
         {
             if (!sResetRaidCooldowns->isEnabledForHeroics)
@@ -70,7 +74,19 @@ public:
             return;
         }
 
-        // newState == DONE is handled with OnAfterUpdateEncounterState
+        // Most encounters reset on DONE through OnAfterUpdateEncounterState.
+        // Requiring IN_PROGRESS skips DONE states loaded from the instance save.
+        if (newState == DONE)
+        {
+            if (oldState == IN_PROGRESS && ModResetRaidCooldowns::IsBossStateCreditBoss(mapId, bossId))
+            {
+                sResetRaidCooldowns->DoResetRaidCooldowns(instanceMap);
+                LOG_INFO("module", "mod-reset-raid-cooldowns::OnBeforeSetBossState: Raid Reset {} ({}): bossId {} DONE", instanceMap->GetMapName(), mapId, bossId);
+            }
+
+            return;
+        }
+
         bool isAllowedStateChange = ((oldState == IN_PROGRESS) && (newState == FAIL || newState == NOT_STARTED));
         if (!isAllowedStateChange)
             return;
