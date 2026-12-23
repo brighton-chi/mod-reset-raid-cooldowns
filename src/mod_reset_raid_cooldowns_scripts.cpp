@@ -3,6 +3,7 @@
  */
 #include "Config.h"
 #include "CreatureAI.h"
+#include "ObjectMgr.h"
 #include "reset_raid_cooldowns.h"
 #include "reset_raid_cooldowns_entries.h"
 
